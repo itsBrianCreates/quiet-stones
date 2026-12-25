@@ -70,7 +70,7 @@ export class Painter {
       void main(){
         vec2 sp=gl_FragCoord.xy/uDpr;                       // css pixels: the paper keeps its scale and never moves
         vec4 cl=texture2D(uNoise,sp/760.), gr=texture2D(uNoise,sp/300.), g2=texture2D(uNoise,sp/170.+.31);
-        vec2 wob=(vec2(gr.a,g2.a)-.5)*px*2.6;               // a hand is never quite steady
+        vec2 wob=(vec2(gr.a,g2.a)-.5)*px*1.7;               // a hand is never quite steady
         vec3 c=texture2D(t,vUv+wob).rgb;
         vec3 soft=vec3(0.); float w=0.; for(int i=0;i<5;i++){ float a=float(i)*1.25664+.3; soft+=texture2D(t,vUv+wob+vec2(cos(a),sin(a))*px*4.5).rgb; w+=1.; } soft/=w;
         float edge=clamp((L(soft)-L(c))*2.4,-.35,.55);      // pigment gathers where a wash dries

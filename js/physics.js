@@ -12,7 +12,7 @@ export const TUNE = {
   bed: .105,       // how far off centre a stone may be and still stay, for a middling stone (its half-width is about .35)
   fresh: .40,      // a contact starts with this much of its hold, and beds in over `age` seconds
   age: .8,
-  jolt: .60, shake: .85, // a knock faster than this shakes the whole pile, the more the harder it was
+  jolt: .55, shake: 1.15, // a knock faster than this shakes the whole pile, the more the harder it was
   sub: 4, iter: 7, // steps to a frame, passes to a step
 };
 
@@ -91,7 +91,7 @@ export class Floor {
 }
 
 // ---------------------------------------------------------------- the pile
-const EARTH = 63, SLOP = .003, MARGIN = .012;
+const EARTH = 63, SLOP = .005, MARGIN = .012; // SLOP: resting stones are pressed this far into each other, so that no light ever shows between them
 export class Pile {
   // water(x, z): the height of the water there, or null. on.hit(speed, body, other, point) and on.splash(body) tell the painting what happened.
   constructor(floor, water = () => null, on = {}) { this.floor = floor; this.water = water; this.on = on; this.bodies = []; this.touch = new Map(); this.pairs = new Map(); this.left = 0; this.time = 0; this.dice = 48271; }

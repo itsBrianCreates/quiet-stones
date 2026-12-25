@@ -43,7 +43,7 @@ function* creek() {
   const { r } = L, groundY = (x, z) => L.groundY(x, z), wetAt = (x, z) => L.wetAt(x, z), solidY = (x, z, b) => L.solidY(x, z, b), groundN = (x, z) => L.groundN(x, z);
 
   // rocks
-  yield* L.rock({ seed: 5, c: [0.02, 0.00, 0.10], s: [2.50, 1.26, 1.98], ry: 0.22, flat: 0.63, level: 1, planes: 17, detail: 44, crack: 1, moss: 0.28, accent: 1, dens: 52, big: 1.35, col: hex(0xa2a6b0) });
+  yield* L.rock({ seed: 5, c: [0.02, 0.00, 0.10], s: [2.50, 1.26, 1.98], ry: 0.22, flat: 0.63, level: 1, planes: 17, detail: 44, crack: 1, moss: 0.28, accent: 1, dens: 38, big: 1.35, col: hex(0xa2a6b0) });
   yield* L.rock({ seed: 11, c: [-2.25, 0.12, 1.35], s: [1.15, 0.64, 0.62], ry: 0.45, detail: 20, crack: 0.8, moss: 0.35 });
   yield* L.rock({ seed: 23, c: [-2.75, 0.16, 0.15], s: [0.80, 0.62, 0.80], ry: 1.2, detail: 16, moss: 0.9 });
   yield* L.rock({ seed: 31, c: [3.35, -0.08, 0.75], s: [0.52, 0.40, 0.42], ry: 0.3, detail: 16, moss: 0.1, col: hex(0xaeaba4) });
@@ -152,7 +152,7 @@ function* mountain() {
   const { r } = L, groundY = (x, z) => L.groundY(x, z), wetAt = (x, z) => L.wetAt(x, z), solidY = (x, z, b) => L.solidY(x, z, b), groundN = (x, z) => L.groundN(x, z);
 
   // the crag the cairn stands on, with its shoulders
-  yield* L.rock({ seed: 5, c: [.06, -1.12, .06], s: [2.46, 3.02, 2.06], ry: .22, flat: .64, level: 1, planes: 17, detail: 48, crack: 1, moss: .22, accent: 1, dens: 50, big: 1.4, col: hex(0xa3a4ab) });
+  yield* L.rock({ seed: 5, c: [.06, -1.12, .06], s: [2.46, 3.02, 2.06], ry: .22, flat: .64, level: 1, planes: 17, detail: 48, crack: 1, moss: .22, accent: 1, dens: 36, big: 1.4, col: hex(0xa3a4ab) });
   for (const o of [
     { seed: 12, c: [-1.75, -.80, -.75], s: [1.25, 1.36, 1.25], ry: .5, detail: 22, crack: .9 }, { seed: 15, c: [-1.55, -1.15, 1.05], s: [1.10, 1.10, .85], ry: 1.1, detail: 20, crack: .8, big: 1.2 },
     { seed: 18, c: [.55, -1.35, 1.55], s: [1.10, .74, .62], ry: .1, detail: 18, crack: .6, big: 1.1 }, { seed: 22, c: [1.90, -1.25, -.75], s: [.90, 1.24, .80], ry: .7, detail: 18, crack: .5 }, { seed: 25, c: [.35, -.45, -1.75], s: [1.35, 1.12, .92], ry: 2.9, detail: 20 },
@@ -233,7 +233,7 @@ function* shore() {
   L.ground({ a: [.52, .54, .28], b: [.74, .70, .40], c: [.83, .72, .50], d: [.34, .42, .26], bed: [.72, .60, .42], bed2: [.90, .80, .60], cliff: [.70, .58, .44], steep: .6, sand: .34, deep: .85 });
   const { r } = L, groundY = (x, z) => L.groundY(x, z), wetAt = (x, z) => L.wetAt(x, z), solidY = (x, z, b) => L.solidY(x, z, b), groundN = (x, z) => L.groundN(x, z);
 
-  yield* L.rock({ seed: 5, c: [.02, .00, .10], s: [2.50, 1.26, 1.98], ry: .22, flat: .63, level: 1, planes: 17, detail: 44, crack: 1, moss: .10, accent: 1, dens: 52, big: 1.35, col: hex(0xb9a68c) });
+  yield* L.rock({ seed: 5, c: [.02, .00, .10], s: [2.50, 1.26, 1.98], ry: .22, flat: .63, level: 1, planes: 17, detail: 44, crack: 1, moss: .10, accent: 1, dens: 38, big: 1.35, col: hex(0xb9a68c) });
   for (const o of [
     { seed: 13, c: [-2.15, .02, 1.25], s: [.95, .52, .62], ry: .45, detail: 18, crack: .8, moss: .1 }, { seed: 17, c: [-2.75, .22, -1.75], s: [1.05, .72, .80], ry: 1.2, detail: 18, moss: .4 }, { seed: 21, c: [1.95, -.12, -1.45], s: [.85, .62, .66], ry: .8, detail: 16, moss: .1 },
     // the stacks out in the water

@@ -91,6 +91,10 @@ float nestle(vec3 p, vec3 N, int me){
     vec3 q=(d*mat3(uG[i]))/uHalf[i]; float gap=(length(q)-1.)*min(min(uHalf[i].x,uHalf[i].y),uHalf[i].z);
     o=max(o,smoothstep(.17,-.02,gap)*(.25+.75*clamp(.35-dot(N,normalize(d))*1.2,0.,1.))*(1.-uGf[i].x)); }
   return o; }
+// Light on a stone. It is smooth and round, so the light turns into shade slowly, and the ground throws a little warmth back up under it.
+vec3 stoneLight(vec3 alb, vec3 N, float sh){
+  float lit=smoothstep(-.24,.94,dot(N,uSun))*sh; vec3 dark=alb*(mix(uDkA,uDkB,.5+.5*N.y)*1.16+uLitM*vec3(.200,.168,.130)*smoothstep(.25,-.85,N.y));
+  return mix(dark,alb*uLitM*.985+uLitA,lit)+vec3(.050,.034,.008)*uGlow*(.3+lit); }
 `;
 
 const uniformsFor = extra => ({ ...U, ...(extra || {}) });
@@ -172,8 +176,8 @@ void main(){
   int g=int(iM.x+.5); vec4 f=uGf[g]; mat3 R=mat3(uG[g]); float bl=blushAt(iP,f.w);
   P=(uG[g]*vec4(P,1.)).xyz; N=R*N; T=R*T;
   float up=smoothstep(.55,.98,maskAt(vec3(uG[g][3].x,0.,uG[g][3].z))); P.y-=(1.-up)*1.3;
-  sz*=smoothstep(.6,1.,up)*(1.-smoothstep(iS.w*.7,iS.w*.7+.3,f.x));
-  vC=mix(vC,vermilion(vC*1.1+.03),bl*.80); vC*=mix(vec3(1.),vec3(.62,.66,.70),f.z); vC+=vec3(.11,.085,.035)*f.y;
+  sz*=smoothstep(.6,1.,up)*(1.-smoothstep(iS.w*.7,iS.w*.7+.3,f.x))*smoothstep(.50,.84,dot(N,normalize(cameraPosition-P)));
+  vC*=mix(vec3(1.),vec3(.56,.60,.64),f.z);
 #else
   bool part=distance(iR,iP.xz)>.001; float mk=maskAt(vec3(iR.x,0.,iR.y)*(part?1.12:1.));
   float up=smoothstep(.55,.98,mk); if(part) P.y-=(1.-up)*1.3;
@@ -190,11 +194,10 @@ void main(){
     vW=P+T*q.x+B*q.y+N*(.006+iS.w*.022-cv*.35);
   }
   float j=fract(iS.w*17.3);
-  vC = paint(vC, normalize(N+(vec3(j,fract(j*7.),fract(j*13.))-.5)*.34), shadowAt(P+N*.05,.0030));
 #ifdef STONE
-  vC*=1.-vec3(.60,.56,.48)*nestle(P,N,g);
+  vC=stoneLight(vC,normalize(N+(vec3(j,fract(j*7.),fract(j*13.))-.5)*.10),shadowAt(P+N*.05,.0030)); vC*=1.-vec3(.56,.52,.45)*nestle(P,N,g); vC+=vec3(.13,.10,.04)*f.y; vC=mix(vC,vermilion(vC*1.15+.04),bl*.80);
 #else
-  vC*=1.-vec3(.60,.56,.48)*nestle(P,N,-1); vC=air(vC,P);
+  vC = paint(vC, normalize(N+(vec3(j,fract(j*7.),fract(j*13.))-.5)*.34), shadowAt(P+N*.05,.0030)); vC*=1.-vec3(.60,.56,.48)*nestle(P,N,-1); vC=air(vC,P);
 #endif
   vSeed=iS.w; vUv=(position.xy+.5)*.5*.985+.0037+vec2(mod(iS.z,2.),floor(iS.z*.5))*.5;
   gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);
@@ -204,7 +207,11 @@ void main(){
   vec4 b=texture2D(uBrush,vUv);
   float a=(b.r-.5)/max(fwidth(b.r),.001)+.5;
   if(a<.05) discard;
+#ifdef STONE
+  vec3 c=vC*(.93+.15*b.g);
+#else
   vec3 c=vC*(.80+.42*b.g)+(b.g-.5)*.05;
+#endif
   gl_FragColor=vec4(c,clamp(a,0.,1.));
 }`, { alphaToCoverage: true, defines: groups ? { STONE: 1 } : {} });
 
@@ -248,21 +255,23 @@ void main(){
 #ifdef SHADOW
   gl_FragColor=vec4(1.);
 #else
-  vec3 N=normalize(vN), Np=normalize(N+mat3(uG[g])*(vec3(nz.r,nz.a,nz.b)-.5)*.50);
-  float sh=shadowAt(vW+N*.035+(nz.rab-.5)*.06,.0017);
-  vec3 alb=vC*(.84+.38*(nz.b*.55+nz.a*.45));
-  vec4 fine=grain(at*2.3+.37,b), dust=grain(at*1.35+.71,b);
-  alb=mix(alb,vC*vec3(.42,.42,.48),vX.y*smoothstep(.60,.70,fine.a)*.72); // dark flecks, then pale ones
-  alb=mix(alb,min(vC*1.30+.10,vec3(1.)),vX.y*smoothstep(.61,.72,dust.a)*.62);
-  if(vX.z>0.){ vec3 d=normalize(vec3(sin(vX.w*41.)*.55,1.,cos(vX.w*41.)*.55)); float q=abs(dot(vL,d)-.03+(nz.r-.5)*.075); alb=mix(alb,vec3(.93,.90,.84),smoothstep(vX.z,vX.z*.55,q)*.92); }
+  vec3 N=normalize(vN), Np=normalize(N+mat3(uG[g])*(vec3(nz.r,nz.a,nz.b)-.5)*.13), V=normalize(cameraPosition-vW);
+  vec3 sp=vW+N*.035; float sh=.6*shadowAt(sp,.0014)+.4*shadowAt(sp,.0034);
+  vec3 alb=vC*(.90+.20*(nz.b*.4+nz.a*.6));
+  vec4 fine=grain(at*4.3+.37,b), dust=grain(at*3.1+.71,b);
+  alb=mix(alb,vC*vec3(.56,.55,.58),vX.y*smoothstep(.60,.72,fine.a)*.52); // fine dark grains, then pale ones
+  alb=mix(alb,min(vC*1.22+.08,vec3(1.)),vX.y*smoothstep(.58,.72,dust.a)*.50);
+  vec3 d=normalize(vec3(sin(vX.w*41.)*.55,1.,cos(vX.w*41.)*.55)); float h=dot(vL,d)+(nz.r-.5)*.05;
+  if(vX.z>0.){ float q=abs(h-.03); alb=mix(alb,vec3(.93,.90,.84),smoothstep(vX.z,vX.z*.62,q)*.90); }
+  else if(vX.z<0.){ float q=.5+.5*sin(h*46.+sin(h*17.+vX.w*9.)*1.6); alb*=1.+vX.z*(.17*smoothstep(.35,.95,q)-.05); } // laid down in bands
   alb*=mix(vec3(1.),vec3(.56,.60,.64),f.z); // still wet from the water
-  vec3 c=paint(alb*vec3(.97,.98,1.),Np,sh);
-  c*=1.-vec3(.66,.62,.54)*nestle(vW,N,g);
-  float low=smoothstep(-.25,-.95,N.y); c=mix(c,c*vec3(.62,.62,.68),low); // the underside sees only stone
-  vec3 V=normalize(cameraPosition-vW); c+=vec3(.20,.21,.20)*f.z*pow(max(dot(reflect(-V,Np),uSun),0.),10.)*sh;
+  vec3 c=stoneLight(alb*vec3(.97,.98,1.),Np,sh);
+  c*=1.-vec3(.56,.52,.45)*nestle(vW,N,g);
+  float rim=pow(1.-max(dot(N,V),0.),3.); c+=mix(uPapA,uPapB,.5)*rim*.10*(.55+.45*N.y); // the sky along its edge
+  float shine=max(dot(reflect(-V,Np),uSun),0.); c+=vec3(.060,.056,.045)*pow(shine,5.)*sh+vec3(.20,.21,.20)*f.z*pow(shine,10.)*sh;
   c+=vec3(.13,.10,.04)*f.y*(.55+.45*dot(N,V));
   c=mix(c,vermilion(c*1.15+.04),blushAt(vL,f.w)*.80);
-  gl_FragColor=vec4(c,.55);
+  gl_FragColor=vec4(c,.26);
 #endif
 }`;
 export const stoneMat = () => mat(STONE_VS, STONE_FS);

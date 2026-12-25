@@ -160,14 +160,14 @@ export class Land {
       const d = V(r() * 2 - 1, r() * 1.25 - 0.25, r() * 2 - 1).normalize(), { p, n } = surf(d);
       if (p.y < groundY(p.x, p.z) - 0.02) continue;
       let t = V().crossVectors(n, V(0, 1, 0)); if (t.lengthSq() < 0.02) t.set(1, 0, 0.3); t.normalize();
-      if (r() < 0.35) t.cross(n).normalize();
+      if (r() < 0.35 && !o.level) t.cross(n).normalize();
       t.applyAxisAngle(n, (r() - 0.5) * 1.0);
-      let c = hue(p); const q2 = r();
-      if (o.accent && q2 < 0.05) c = mixc(c, T.a, 0.4); else if (o.accent && q2 < 0.27) c = mixc(c, T.b, 0.40);
-      else if (q2 < 0.34) c = mixc(c, T.c, 0.28); else if (q2 < 0.36) c = mixc(c, T.d, 0.5);
+      let c = hue(p); const q2 = r(), soft = o.level ? .5 : 1; // the big rock is painted more quietly, so that the stones on it are what you see
+      if (o.accent && q2 < 0.05) c = mixc(c, T.a, 0.4 * soft); else if (o.accent && q2 < 0.27) c = mixc(c, T.b, 0.40 * soft);
+      else if (q2 < 0.34) c = mixc(c, T.c, 0.28 * soft); else if (q2 < 0.36) c = mixc(c, T.d, 0.5 * soft);
       c = damp(c, p);
       const sc = (o.big || 1) * (0.13 + 0.20 * r()) * Math.min(1, 0.45 + 0.6 * Math.min(sx, sz));
-      this.st.add(p, n, t, sc, sc * (0.28 + 0.22 * r()), jitter(r, c, 0.11, 0.035), { brush: r() < 0.62 ? 0 : 1, seed: r(), at: [cx, cz] });
+      this.st.add(p, n, t, sc, sc * (0.28 + 0.22 * r()), jitter(r, c, 0.11 * soft, 0.035 * soft), { brush: o.level ? 2 : r() < 0.62 ? 0 : 1, seed: r(), at: [cx, cz] });
       if (i % 60 === 59) yield;
     }
     yield;

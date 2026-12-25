@@ -96,13 +96,34 @@ export class Sound {
   point(i) { if (this.ready) this.pluck([5, 7, 9][i], this.ac.currentTime + 0.01, 0.11, 1.2); } // your hand over one of the small scenes
   open() { if (!this.ready) return; const t = this.ac.currentTime; [3, 5, 8, 10].forEach((n, i) => this.pluck(n, t + 0.05 + i * 0.24, 0.24 - i * 0.03, 1.1)); }
   slide() { if (this.ready) this.burst(this.ac.currentTime, 5200, 1.2, 0.05, 0.12, 'bandpass', 0.1, 0.05); }
-  // stone against stone: a dry knock with a short ring to it. v: how hard, r: how big
-  clack(v, r = 0.35, earth) {
-    if (!this.ready) return; const t = this.ac.currentTime; if (t < (this.quietTill || 0)) return; this.quietTill = t + 0.028; const a = Math.min(1, v / 2.2) ** 1.25, f = (earth ? 300 : 430) * Math.pow(0.35 / r, 0.75) * (0.94 + 0.12 * Math.random()); if (a < 0.012) return;
-    this.burst(t, f * 5.2, 0.9, 0.34 * a, 0.022 + 0.02 * a, 'bandpass', 0.35, 0.001); this.burst(t, f * 1.4, 0.8, 0.55 * a, 0.05 + 0.05 * a, 'lowpass', 0.2, 0.002);
-    [1, 2.31, 3.87, 5.6].forEach((k, i) => this.tone(t, f * k, f * k * 0.985, 0.17 * a / (1 + i * 0.9), 0.05 + 0.06 / (i + 1), 0.45)); if (r > 0.3) this.tone(t, 128, 70, 0.20 * a, 0.12, 0.15);
+  // ---- stone on stone
+  // A stone rings for a few hundredths of a second, at pitches that its size and shape decide, so every stone has a voice of its own.
+  voice(r, id) {
+    let k = (id + 1) * 7919 % 2147483647; const q = () => (k = k * 16807 % 2147483647) / 2147483647; q(); q(); const f = 1180 * Math.pow(0.35 / r, 0.8) * (0.94 + 0.12 * q());
+    return [1, 1.19, 1.43, 1.62, 1.87, 2.11, 2.38, 2.71, 3.05, 3.42, 3.9, 4.4, 5.0].map((m, i) => [f * m * (0.95 + 0.10 * q()), Math.pow(m, -0.55), (0.35 + 0.65 * q()) * (i ? 1 : 0.6) / (1 + i * 0.05)]); // many, close together: no one note stands out, as it would in wood
   }
-  lift(r) { if (!this.ready) return; const t = this.ac.currentTime; this.burst(t, 1500, 0.6, 0.05, 0.16, 'bandpass', 0.2, 0.05); this.clack(0.35, r); }
+  // How bright a knock is depends on how hard it is: a stone set down gently says "tok", one that falls cracks. on: what it meets, 'stone', 'rock' (the big one below) or 'turf'
+  strike(at, v, r, id, on, pan, gain) {
+    const ac = this.ac, sr = ac.sampleRate, h = Math.min(1, v / 2.8), n = Math.floor(sr * (on === 'turf' ? 0.26 : 0.20)), b = ac.createBuffer(1, n, sr), d = b.getChannelData(0);
+    if (on === 'turf') { // earth takes the ring away: a soft thud, and the grass about it
+      let l = 0, l2 = 0, g = 0; for (let i = 0; i < n; i++) { const t = i / sr, w = Math.random() * 2 - 1; l += 0.055 * (w - l); l2 += 0.055 * (l - l2); g += 0.45 * (w - g); d[i] = (l2 * 9 + 0.45 * Math.sin(6.283 * (84 + 50 * Math.exp(-t * 34)) * t)) * Math.exp(-t * 30) * Math.min(1, t * 260) + (w - g) * 0.030 * h * Math.exp(-t * 22) * Math.min(1, t * 60); }
+    } else {
+      const rock = on === 'rock', ring = (rock ? 0.0062 : 0.0088) * Math.pow(r / 0.35, 0.3), cut = 1 - Math.exp(-6.283 * (1500 + 10500 * h * Math.sqrt(h)) / sr), soft = 0.0022 - 0.0017 * h; // soft: how long the two are in touch
+      for (const [f, t60, g] of this.voice(r, id)) { const k = Math.exp(-1 / (ring * t60 * sr)), w = 6.283 * f / sr, c = 2 * Math.cos(w) * k; let y1 = 0, y2 = -Math.sin(w) / k; for (let i = 0; i < n; i++) { const y = c * y1 - k * k * y2; y2 = y1; y1 = y; d[i] += y * g; } }
+      let l1 = 0, l2 = 0, low = 0, mid = 0, thump = 0; const fb = (rock ? 150 : 196) * Math.pow(0.35 / r, 0.4), body = (rock ? 0.62 : 0.36) * Math.min(1.2, r / 0.35);
+      for (let i = 0; i < n; i++) { const t = i / sr, w = Math.random() * 2 - 1; low += 0.20 * (w - low); mid += 0.075 * (w - mid); thump += 0.02 * (mid - thump); const x = (d[i] + (w - low) * (0.8 + 1.4 * h) * Math.exp(-t / (0.0018 + 0.0030 * h))) * Math.min(1, t / soft); l1 += cut * (x - l1); l2 += cut * (l1 - l2); d[i] = l2 + (rock ? 5.2 : 2.6) * (mid - thump) * Math.exp(-t / 0.0085) * Math.min(1, t / soft) + body * Math.sin(6.283 * fb * t) * Math.exp(-t / 0.014) * Math.min(1, t * 700) * (0.35 + 0.25 * h); }
+    }
+    let m = 0; for (let i = 0; i < n; i++) m = Math.max(m, Math.abs(d[i])); for (let i = 0; i < n; i++) d[i] *= Math.min(1, (n - i) / 900) / m;
+    const s = ac.createBufferSource(), g = ac.createGain(), p = ac.createStereoPanner(), w = ac.createGain(); s.buffer = b; g.gain.value = gain; p.pan.value = pan; w.gain.value = on === 'turf' ? 0.12 : 0.20 + 0.16 * h; s.connect(g); g.connect(p); p.connect(this.dry); p.connect(w); w.connect(this.wet); s.start(at);
+  }
+  // v: how fast they met, r: how big the stone is, id: which one it is, pan: where on the sheet
+  clack(v, r = 0.35, id = 0, on = 'stone', pan = 0) {
+    if (!this.ready || v < 0.10) return; const t = this.ac.currentTime; if (t < (this.quietTill || 0)) return; this.quietTill = t + 0.016;
+    this.crowd = (this.crowd || 0) * Math.exp(-(t - (this.lastHit || 0)) / 0.22); this.lastHit = t; const a = 0.80 * Math.pow(Math.min(1.25, v / 2.6), 0.78) * (on === 'turf' ? 0.62 : 1) / (1 + 0.9 * this.crowd), R = Math.random; this.crowd += Math.min(1, v / 2.6); // in a tumble each knock leaves room for the next
+    this.strike(t, v, r, id, on, pan, a); if (on === 'turf') return;
+    let at = t, k = v < 0.7 ? 0.42 : 0.30; for (let i = 0; i < (v < 0.7 ? 2 : 1); i++) { at += (0.034 + 0.040 * R()) / (1 + i * 0.7); this.strike(at, v * k, r * (0.9 + 0.1 * R()), id + 40 + i, on, pan, a * k); k *= 0.45; } // it rocks once or twice before it lies
+  }
+  lift(r, id = 0) { if (!this.ready) return; const t = this.ac.currentTime; this.burst(t, 2100, 0.8, 0.018, 0.13, 'bandpass', 0.2, 0.04); this.strike(t + 0.01, 0.20, r, id, 'stone', 0, 0.045); this.strike(t + 0.07, 0.14, r * 0.9, id + 40, 'stone', 0, 0.022); } // it comes away with a little grit
   still() { if (this.ready) this.pluck(5, this.ac.currentTime + 0.01, 0.12, 1.3); } // it lies quiet under your hand
   stays(k) { if (!this.ready) return; const t = this.ac.currentTime, m = MELODY[Math.min(k, MELODY.length - 1)]; this.pluck(m, t + 0.02, 0.40); this.pluck(Math.max(0, m - 5), t + 0.10, 0.24); }
   part(k) { if (this.ready) this.pluck([10, 9, 8, 7, 5, 4, 3, 2][k % 8], this.ac.currentTime + 0.01, 0.17, 1.2); } // the old cairn comes apart, a stone and a note at a time

@@ -135,7 +135,7 @@ function poseStones(s, dt) {
 function scatter(s, wait) {
   const { stones, pile } = s.heap, t = U.uTime.value, order = [...stones].sort((a, b) => b.body.p[1] - a.body.p[1]); pile.touch.clear(); pile.pairs.clear(); let k = 0, end = 0;
   for (const o of order) { const b = o.body, far = Math.hypot(b.p[0] - o.home.p[0], b.p[1] - o.home.p[1], b.p[2] - o.home.p[2]); b.hand = null; o.fade = null; s.F[o.i].x = 0; if (far < .02) { b.set(o.home.p, o.home.q); b.off = false; b.asleep = true; continue; }
-    const n = k++, t0 = t + wait + n * .30, dur = 1.15 + .12 * far; b.off = true; o.way = { t0, dur, p0: [...b.p], q0: [...b.q], p1: o.home.p, q1: o.home.q, high: .16 + .10 * far, off: () => sound.part(n), on: () => sound.clack(.28, o.shape.r, true) }; end = Math.max(end, t0 + dur); }
+    const n = k++, t0 = t + wait + n * .30, dur = 1.15 + .12 * far; b.off = true; o.way = { t0, dur, p0: [...b.p], q0: [...b.q], p1: o.home.p, q1: o.home.q, high: .16 + .10 * far, off: () => sound.part(n), on: () => sound.clack(.28, o.shape.r, o.i, 'rock') }; end = Math.max(end, t0 + dur); }
   s.whole = false; s.done = false; s.best = 1; game.count = 1; return end;
 }
 // where a lost stone comes back: its own place if that is free, or else the most open one
@@ -151,7 +151,7 @@ function mind(dt) {
 // nothing is left hanging in the air when you turn away
 function tidy(s) { const { stones, pile } = s.heap; for (const o of stones) { const b = o.body; if (o.way) { b.set(o.way.p1, o.way.q1); b.off = false; o.way = null; } else if (o.fade || b.off || onTop(b.p[0], b.p[2]) > 1 || b.p[1] < .40) putBack(s, o); o.fade = null; o.lost = 0; s.F[o.i].x = 0; } for (let i = 0; i < 150 && (i < 20 || !pile.quiet()); i++) pile.step(1 / 60); }
 function knock(v, a, b, at) {
-  if (game.phase !== 'play') return; sound.clack(v, Math.min(a.shape.r, b ? b.shape.r : 9), !b);
+  if (game.phase !== 'play') return; const c = b && b.shape.r < a.shape.r ? b : a; sound.clack(v, c.shape.r, c.id, b ? 'stone' : a.wet || at && (onTop(at.x, at.z) > 1.04 || at.y < .40) ? 'turf' : 'rock', at ? clamp(V(at.x, at.y, at.z).project(cam).x * .55, -.6, .6) : 0);
   if (v > .9 && at) for (let i = 0; i < Math.min(9, v * 4); i++) bits.emit(V(at.x, at.y, at.z), V((Math.random() - .5) * 1.3, .3 + Math.random() * .8, (Math.random() - .5) * 1.3), jitter(Math.random, [.70, .66, .58], .15, .02), 1.0, .30, 1);
 }
 function splash(b, v) {
@@ -180,7 +180,7 @@ function pickUp(s, how) {
   // it comes up level, on whichever of its sides it was lying
   const g = Math.sign(bs), a = V(R[bi] * g, R[3 + bi] * g, R[6 + bi] * g), t = new THREE.Quaternion().setFromUnitVectors(a, V(0, 1, 0)); H.q = qmul([t.x, t.y, t.z, t.w], b.q);
   game.held = { s, H, how, x: across(b.p), y: b.p[1] + (how === 'touch' ? .46 : .20), z: depth(b.p), z0: depth(b.p), from: [across(b.p), b.p[1]], speed: 0, still: 0, turned: 0, t: U.uTime.value }; if (how === 'key') { const c = heap.pile.cairn(), at = c.top || null; game.held.x = at ? across(at.p) : 0; game.held.y = (at ? at.tip()[1] : heap.floor.at(...MID)) + b.shape.half[1] + .55; }
-  game.hover = null; orbit.idle = 0; sound.lift(b.shape.r); learnt('lift'); if (flight.to?.stone) { flight.from = fly.position.clone(); flight.to = null; flight.on = false; }
+  game.hover = null; orbit.idle = 0; sound.lift(b.shape.r, b.id); learnt('lift'); if (flight.to?.stone) { flight.from = fly.position.clone(); flight.to = null; flight.on = false; }
   show(next, false); show(other, false); canvas.style.cursor = 'none'; if (!known.has('lower')) say('lower'); else if (!known.has('turn')) say('turn'); return true;
 }
 // px, py: how far the pointer went. Close to the cairn a slow hand is given finer control; a hasty one is not.
